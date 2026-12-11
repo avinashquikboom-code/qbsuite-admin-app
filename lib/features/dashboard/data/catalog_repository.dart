@@ -4,13 +4,13 @@ import '../domain/feature_entry.dart';
 class CatalogRepository implements DashboardRepository {
   @override
   Future<List<FeatureEntry>> features() async => const [
-    FeatureEntry('production-orders', 'Production Orders'),
-    FeatureEntry('work-orders', 'Work Orders'),
-    FeatureEntry('production-planning', 'Production Planning'),
-    FeatureEntry('task-management', 'Task Management'),
-    FeatureEntry('production-status', 'Production Status'),
-    FeatureEntry('quality-control', 'Quality Control'),
-    FeatureEntry('inventory-updates', 'Inventory Updates'),
-    FeatureEntry('production-reports', 'Production Reports'),
+    FeatureEntry('users-roles', 'Users & Roles'),
+    FeatureEntry('employees', 'Employees'),
+    FeatureEntry('teams', 'Teams'),
+    FeatureEntry('projects', 'Projects'),
+    FeatureEntry('crm-leads', 'CRM & Leads'),
+    FeatureEntry('attendance-leaves', 'Attendance & Leaves'),
+    FeatureEntry('reports', 'Reports'),
+    FeatureEntry('settings', 'Settings'),
   ];
 }

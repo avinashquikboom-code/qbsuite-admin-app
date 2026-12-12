@@ -35,9 +35,14 @@ class EmployeePushNotifications {
 
   final FlutterLocalNotificationsPlugin _local =
       FlutterLocalNotificationsPlugin();
+  final StreamController<void> _receivedController =
+      StreamController<void>.broadcast();
+  final Set<String> _seenMessageIds = <String>{};
   Dio? _dio;
   bool _initialized = false;
   StreamSubscription<String>? _tokenSubscription;
+
+  Stream<void> get onNotificationReceived => _receivedController.stream;
   // A notification tapped before the session/navigator was ready (e.g. cold start).
   int? _pendingWorkId;
 
@@ -146,6 +151,16 @@ class EmployeePushNotifications {
   }
 
   Future<void> _showForeground(RemoteMessage message) async {
+    final msgId = message.messageId?.trim();
+    if (msgId != null && msgId.isNotEmpty) {
+      if (_seenMessageIds.contains(msgId)) return;
+      if (_seenMessageIds.length > 200) {
+        _seenMessageIds.remove(_seenMessageIds.first);
+      }
+      _seenMessageIds.add(msgId);
+    }
+    _receivedController.add(null);
+
     final title =
         message.notification?.title ??
         message.data['title']?.toString() ??

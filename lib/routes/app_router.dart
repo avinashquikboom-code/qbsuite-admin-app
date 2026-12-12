@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_widgets.dart';
 import '../core/employee_push_notifications.dart';
+import '../features/admin_modules/presentation/views/admin_module_screens.dart';
 import '../features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../features/auth/presentation/views/login_view.dart';
 import '../features/auth/presentation/views/splash_view.dart';
 import '../features/dashboard/presentation/providers/dashboard_providers.dart';
 import '../features/dashboard/presentation/views/dashboard_view.dart';
+import '../features/dashboard/presentation/widgets/company_admin_bottom_nav.dart';
 import '../features/notifications/presentation/views/notifications_view.dart';
 import '../features/profile/presentation/views/profile_view.dart';
 import 'route_names.dart';
@@ -69,8 +71,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'features/:id',
                 name: RouteNames.feature,
-                builder: (_, state) =>
-                    _FeatureView(id: state.pathParameters['id']!),
+                builder: (_, state) => _FeatureView(
+                  id: state.pathParameters['id']!,
+                  showBottomNav: state.uri.queryParameters['nav'] == 'bottom',
+                ),
               ),
             ],
           ),
@@ -108,32 +112,66 @@ class _SessionGate extends ConsumerWidget {
 }
 
 class _FeatureView extends ConsumerWidget {
-  const _FeatureView({required this.id});
+  const _FeatureView({required this.id, this.showBottomNav = false});
   final String id;
+  final bool showBottomNav;
+
+  String get _title => switch (id) {
+        'employees' => 'Employees',
+        'projects' => 'Projects',
+        'crm-leads' => 'CRM & Leads',
+        'reports' => 'Reports',
+        'teams' => 'Teams',
+        'attendance-leaves' => 'Attendance & Leaves',
+        'remote-access' => 'Remote Access',
+        'users-roles' => 'Users & Roles',
+        'settings' => 'Settings',
+        _ => 'Module',
+      };
+
+  Widget? _moduleBody() => switch (id) {
+        'employees' => const EmployeesModuleView(),
+        'projects' => const ProjectsModuleView(),
+        'crm-leads' => const CrmLeadsModuleView(),
+        'reports' => const ReportsModuleView(),
+        'users-roles' => const UsersRolesModuleView(),
+        'teams' => const TeamsModuleView(),
+        'attendance-leaves' => const AttendanceLeavesModuleView(),
+        'remote-access' => const RemoteAccessModuleView(),
+        _ => null,
+      };
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppAppBar(
-      title: 'Feature',
-      onBack: () => context.goNamed(RouteNames.dashboard),
-    ),
-    body: SafeArea(
-      child: ref
-          .watch(dashboardFeaturesProvider)
-          .when(
-            loading: () => const AppLoader(),
-            error: (e, s) => AppErrorWidget(message: e.toString()),
-            data: (items) {
-              final matches = items.where((item) => item.id == id);
-              return AppEmptyState(
-                title: matches.isEmpty
-                    ? 'Feature not found'
-                    : matches.first.title,
-                message: matches.isEmpty
-                    ? null
-                    : 'This feature is not connected yet.',
-              );
-            },
-          ),
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final customBody = _moduleBody();
+    return Scaffold(
+      appBar: AppAppBar(
+        title: _title,
+        onBack: () => context.goNamed(RouteNames.dashboard),
+      ),
+      bottomNavigationBar: showBottomNav
+          ? CompanyAdminBottomNav(
+              currentIndex: CompanyAdminBottomNav.indexForFeatureId(id),
+            )
+          : null,
+      body: SafeArea(
+        child: customBody ??
+            ref.watch(dashboardFeaturesProvider).when(
+                  loading: () => const AppLoader(),
+                  error: (e, s) => AppErrorWidget(message: e.toString()),
+                  data: (items) {
+                    final matches = items.where((item) => item.id == id);
+                    return AppEmptyState(
+                      title: matches.isEmpty
+                          ? 'Feature not found'
+                          : matches.first.title,
+                      message: matches.isEmpty
+                          ? null
+                          : 'This feature is not connected yet.',
+                    );
+                  },
+                ),
+      ),
+    );
+  }
 }

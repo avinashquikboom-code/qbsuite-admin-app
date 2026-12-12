@@ -179,7 +179,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                               Padding(
                                 padding: const EdgeInsets.only(left: 4),
                                 child: Text(
-                                  'e.g. admin@quickboom.com',
+                                  'e.g. admin@quikboom.com',
                                   style: AppTypography.inter(fontSize: 11.5, color: const Color(0xFF94A3B8)),
                                 ),
                               ),

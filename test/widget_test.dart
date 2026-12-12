@@ -293,6 +293,47 @@ void main() {
     );
   });
 
+  test('auth service allows SUPER_ADMIN login via /auth/admin/login', () async {
+    final adapter = StubAdapter({
+      'success': true,
+      'tokens': {'accessToken': 'super-token', 'refreshToken': 'super-refresh'},
+      'user': {
+        'id': 1,
+        'email': 'admin@quickboom.com',
+        'role': 'SUPER_ADMIN',
+      },
+    });
+    final dio = Dio()..httpClientAdapter = adapter;
+    addTearDown(() => dio.close(force: true));
+    final result = await AuthService(dio).signIn('admin@quickboom.com', 'secret');
+    expect(adapter.request?.path, '/auth/admin/login');
+    expect(result.accessToken, 'super-token');
+    expect(result.refreshToken, 'super-refresh');
+    expect(result.role, 'SUPER_ADMIN');
+  });
+
+  test('auth service maps 400, 401, 403, and 500 errors distinctly', () async {
+    for (final entry in <int, String>{
+      400: 'Email must be an email',
+      401: 'Invalid credentials',
+      403: 'Account is deactivated.',
+      500: 'Server error. Please try again later.',
+    }.entries) {
+      final dio = Dio()
+        ..httpClientAdapter = StubAdapter(
+          {'message': entry.value},
+          status: entry.key,
+        );
+      await expectLater(
+        AuthService(dio).signIn('admin@quickboom.com', 'secret'),
+        throwsA(
+          isA<AppFailure>().having((e) => e.message, 'message', entry.value),
+        ),
+      );
+      dio.close(force: true);
+    }
+  });
+
   test('auth service rejects invalid tokens and unauthorized roles', () async {
     final dio = Dio()
       ..httpClientAdapter = StubAdapter({

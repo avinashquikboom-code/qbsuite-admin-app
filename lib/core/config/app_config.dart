@@ -4,6 +4,7 @@ abstract final class AppConfig {
   static const allowedRoles = {
     'SUPER_ADMIN',
     'TENANT_ADMIN',
+    'CUSTOMER_ADMIN',
     'COMPANY_ADMIN',
     'ADMIN',
   };

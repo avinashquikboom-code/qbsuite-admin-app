@@ -16,7 +16,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
-  bool _emailMode = true;
   bool _loading = false;
   String? _error;
 
@@ -30,7 +29,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
   Future<void> _signIn() async {
     final identifier = _email.text.trim();
     if (identifier.isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'Enter your admin email or mobile and password.');
+      setState(() => _error = 'Enter your admin email and password.');
       return;
     }
     setState(() {
@@ -82,11 +81,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
                     child: Column(
                       children: [
                         const SizedBox(height: 8),
-                        Image.asset(
-                          'assets/images/logo.png',
-                          height: compact ? 64 : 78,
-                          fit: BoxFit.contain,
-                          semanticLabel: 'QB Suite logo',
+                        SizedBox(
+                          width: 100,
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                            semanticLabel: 'QB Suite logo',
+                          ),
                         ),
                         const SizedBox(height: 10),
                         Row(
@@ -159,67 +160,26 @@ class _LoginViewState extends ConsumerState<LoginView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Login with',
+                                'Admin Email',
                                 style: AppTypography.inter(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF1D2939),
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(child: _pill('Admin Email', Remix.mail_line, _emailMode, () => setState(() => _emailMode = true))),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: _pill('Mobile', Remix.phone_line, !_emailMode, () => setState(() => _emailMode = false))),
-                                ],
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: _email,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                style: AppTypography.inter(fontSize: 14.5, fontWeight: FontWeight.w500, color: const Color(0xFF101828)),
+                                decoration: _fieldDecoration(hint: 'Enter admin email', icon: Remix.mail_line),
                               ),
-                              const SizedBox(height: 18),
-                              if (_emailMode)
-                                TextField(
-                                  controller: _email,
-                                  keyboardType: TextInputType.text,
-                                  textInputAction: TextInputAction.next,
-                                  style: AppTypography.inter(fontSize: 14.5, fontWeight: FontWeight.w500, color: const Color(0xFF101828)),
-                                  decoration: _fieldDecoration(hint: 'Enter admin email', icon: Remix.mail_line),
-                                )
-                              else
-                                Row(
-                                  children: [
-                                    Container(
-                                      height: 52,
-                                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF8FAFC),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: const Color(0xFFCBD5E1)),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(Remix.smartphone_line, size: 16, color: Color(0xFF23C45E)),
-                                          const SizedBox(width: 6),
-                                          Text('+91', style: AppTypography.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B))),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _email,
-                                        keyboardType: TextInputType.phone,
-                                        textInputAction: TextInputAction.next,
-                                        style: AppTypography.inter(fontSize: 14.5, fontWeight: FontWeight.w500, color: const Color(0xFF101828)),
-                                        decoration: _fieldDecoration(hint: 'Enter mobile number', icon: Remix.phone_line),
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               const SizedBox(height: 5),
                               Padding(
                                 padding: const EdgeInsets.only(left: 4),
                                 child: Text(
-                                  _emailMode ? 'e.g. admin@quickboom.com' : 'e.g. 9876543210',
+                                  'e.g. admin@quickboom.com',
                                   style: AppTypography.inter(fontSize: 11.5, color: const Color(0xFF94A3B8)),
                                 ),
                               ),
@@ -349,44 +309,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
       focusedBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
         borderSide: BorderSide(color: Color(0xFF23C45E), width: 1.5),
-      ),
-    );
-  }
-
-  Widget _pill(String label, IconData icon, bool selected, VoidCallback onTap) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF22C55E) : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16, color: selected ? Colors.white : const Color(0xFF64748B)),
-              const SizedBox(width: 6),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    style: AppTypography.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? Colors.white : const Color(0xFF475569),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

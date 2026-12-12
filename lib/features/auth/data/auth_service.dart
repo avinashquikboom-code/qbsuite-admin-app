@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/logging/dev_logger.dart';
 import '../domain/session.dart';
 
 const adminAccessRestrictedMessage =
@@ -11,11 +12,23 @@ class AuthService {
   AuthService(this._dio);
   final Dio _dio;
   Future<Session> signIn(String email, String password) async {
+    final normalized = loginIdentifier(email);
+    DevLogger.info(
+      'ADMIN_AUTH',
+      'signIn start baseUrl=${_dio.options.baseUrl} endpoint=${AppConfig.loginEndpoint} identifier=${_maskIdentifier(normalized)} passwordLen=${password.length}',
+    );
     try {
       final response = await _dio.post<Object?>(
         AppConfig.loginEndpoint,
-        data: {'email': loginIdentifier(email), 'password': password},
-        options: Options(extra: {'public': true}),
+        data: {'email': normalized, 'password': password},
+        options: Options(
+          extra: {'public': true},
+          headers: {'x-client-type': 'admin'},
+        ),
+      );
+      DevLogger.info(
+        'ADMIN_AUTH',
+        'signIn response status=${response.statusCode} path=${response.requestOptions.path}',
       );
       final body = response.data;
       if (body is! Map) throw const AppFailure('Invalid sign-in response.');
@@ -30,7 +43,12 @@ class AuthService {
         throw const AppFailure('Invalid sign-in response.');
       }
       final role = user['role']?.toString().trim().toUpperCase() ?? '';
+      DevLogger.info(
+        'ADMIN_AUTH',
+        'signIn parsed userId=${user['id']} role=$role allowed=${AppConfig.allowedRoles.contains(role)}',
+      );
       if (!AppConfig.allowedRoles.contains(role)) {
+        DevLogger.warn('ADMIN_AUTH', 'role rejected role=$role');
         throw const AppFailure(adminAccessRestrictedMessage);
       }
       return Session(
@@ -46,14 +64,28 @@ class AuthService {
                 : null),
       );
     } on DioException catch (error) {
+      final status = error.response?.statusCode;
       final message = _serverMessage(error);
-      if (error.response?.statusCode == 401) {
-        throw AppFailure(
-          message ?? 'Email, mobile, or password is incorrect.',
-        );
+      final body = error.response?.data;
+      final code = body is Map ? body['code']?.toString() : null;
+      DevLogger.warn(
+        'ADMIN_AUTH',
+        'signIn DioException status=$status code=$code message=$message path=${error.requestOptions.path}',
+        error: error.message,
+      );
+      if (status == 400 || status == 422) {
+        throw AppFailure(message ?? 'Please enter a valid email and password.');
       }
-      if (error.response?.statusCode == 403) {
+      if (status == 401) {
+        throw AppFailure(message ?? 'Invalid credentials');
+      }
+      if (status == 403) {
         throw AppFailure(message ?? adminAccessRestrictedMessage);
+      }
+      if (status != null && status >= 500) {
+        throw const AppFailure(
+          'Server error. Please try again later.',
+        );
       }
       if (message != null) throw AppFailure(message);
       throw error.error is AppFailure
@@ -61,6 +93,18 @@ class AuthService {
           : AppFailure.fromDio(error);
     }
   }
+}
+
+String _maskIdentifier(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '***';
+  final at = trimmed.indexOf('@');
+  if (at > 0) {
+    final prefix = trimmed.substring(0, at < 2 ? at : 2);
+    return '$prefix***${trimmed.substring(at)}';
+  }
+  if (trimmed.length <= 4) return '***';
+  return '${trimmed.substring(0, 2)}***${trimmed.substring(trimmed.length - 2)}';
 }
 
 /// The employee login API accepts an email, employee code, or mobile number

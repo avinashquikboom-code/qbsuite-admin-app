@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/employee_push_notifications.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/logging/dev_logger.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/session_store.dart';
 import '../../domain/session.dart';
@@ -23,6 +24,10 @@ class AuthViewModel extends AsyncNotifier<Session?> {
     });
     ref.onDispose(subscription.cancel);
     final session = await ref.watch(authRepositoryProvider).restore();
+    DevLogger.info(
+      'ADMIN_AUTH_VM',
+      'restore sessionPresent=${session != null} role=${session?.role ?? 'none'}',
+    );
     if (session != null) {
       unawaited(
         EmployeePushNotifications.instance.register(ref.read(dioProvider)),
@@ -45,10 +50,16 @@ class AuthViewModel extends AsyncNotifier<Session?> {
     }
     _busy = true;
     state = const AsyncLoading();
+    DevLogger.info('ADMIN_AUTH_VM', 'signIn dispatched');
     final result = await AsyncValue.guard(
       () => ref.read(authRepositoryProvider).signIn(email, password),
     );
     final session = result.asData?.value;
+    if (result.hasError) {
+      DevLogger.warn('ADMIN_AUTH_VM', 'signIn failed', error: result.error);
+    } else {
+      DevLogger.info('ADMIN_AUTH_VM', 'signIn succeeded role=${session?.role}');
+    }
     if (session != null) {
       await EmployeePushNotifications.instance.register(ref.read(dioProvider));
     }

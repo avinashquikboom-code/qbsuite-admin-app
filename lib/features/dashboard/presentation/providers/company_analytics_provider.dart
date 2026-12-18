@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/employee_push_notifications.dart';
@@ -54,7 +55,14 @@ final companyAnalyticsProvider =
   final sub = EmployeePushNotifications.instance.onNotificationReceived.listen(
     (_) => ref.invalidateSelf(),
   );
-  ref.onDispose(sub.cancel);
+  final timer = Timer.periodic(
+    const Duration(seconds: 30),
+    (_) => ref.invalidateSelf(),
+  );
+  ref.onDispose(() {
+    sub.cancel();
+    timer.cancel();
+  });
 
   final filter = ref.watch(analyticsFilterProvider);
   final repo = ref.watch(companyAnalyticsRepositoryProvider);

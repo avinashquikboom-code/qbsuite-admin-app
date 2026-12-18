@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/employee_push_notifications.dart';
 import '../features/admin_modules/presentation/views/admin_module_screens.dart';
+import '../features/admin_modules/presentation/views/tasks_module_view.dart';
 import '../features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../features/auth/presentation/views/login_view.dart';
 import '../features/auth/presentation/views/splash_view.dart';
@@ -119,6 +120,7 @@ class _FeatureView extends ConsumerWidget {
   String get _title => switch (id) {
         'employees' => 'Employees',
         'projects' => 'Projects',
+        'tasks' => 'Tasks',
         'crm-leads' => 'CRM & Leads',
         'reports' => 'Reports',
         'teams' => 'Teams',
@@ -132,6 +134,7 @@ class _FeatureView extends ConsumerWidget {
   Widget? _moduleBody() => switch (id) {
         'employees' => const EmployeesModuleView(),
         'projects' => const ProjectsModuleView(),
+        'tasks' => const TasksModuleView(),
         'crm-leads' => const CrmLeadsModuleView(),
         'reports' => const ReportsModuleView(),
         'users-roles' => const UsersRolesModuleView(),

@@ -8,6 +8,7 @@ class CatalogRepository implements DashboardRepository {
     FeatureEntry('employees', 'Employees'),
     FeatureEntry('teams', 'Teams'),
     FeatureEntry('projects', 'Projects'),
+    FeatureEntry('tasks', 'Tasks'),
     FeatureEntry('crm-leads', 'CRM & Leads'),
     FeatureEntry('attendance-leaves', 'Attendance & Leaves'),
     FeatureEntry('remote-access', 'Remote Access'),

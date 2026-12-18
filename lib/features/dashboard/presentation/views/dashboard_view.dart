@@ -161,9 +161,6 @@ class DashboardView extends ConsumerWidget {
                             onGrowthRangeChanged: (r) => ref
                                 .read(analyticsFilterProvider.notifier)
                                 .setGrowthRange(r),
-                            onAttendanceRangeChanged: (r) => ref
-                                .read(analyticsFilterProvider.notifier)
-                                .setAttendanceRange(r),
                           ),
                         ),
                       ]),
@@ -316,6 +313,7 @@ class _CompanyAdminDrawer extends StatelessWidget {
         'employees' => Remix.team_line,
         'teams' => Remix.group_line,
         'projects' => Remix.folder_chart_line,
+        'tasks' => Remix.task_line,
         'crm-leads' => Remix.bar_chart_2_line,
         'attendance-leaves' => Remix.calendar_check_line,
         'remote-access' => Remix.home_wifi_line,
@@ -954,13 +952,11 @@ class _AnalyticsSection extends StatelessWidget {
     required this.data,
     required this.filter,
     required this.onGrowthRangeChanged,
-    required this.onAttendanceRangeChanged,
   });
 
   final CompanyAnalytics data;
   final AnalyticsFilterState filter;
   final ValueChanged<String> onGrowthRangeChanged;
-  final ValueChanged<String> onAttendanceRangeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -984,44 +980,6 @@ class _AnalyticsSection extends StatelessWidget {
           child: AnimatedLineChart(
             points: data.employeeGrowth,
             lineColor: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // B. Attendance Analytics Bar Chart
-        _ChartCard(
-          title: 'Attendance Analytics',
-          subtitle: filter.attendanceRange == 'weekly'
-              ? 'Last 7 days breakdown'
-              : 'Today\'s breakdown',
-          trailing: _FilterPills(
-            options: const {'daily': 'Daily', 'weekly': 'Weekly'},
-            selected: filter.attendanceRange,
-            onChanged: onAttendanceRangeChanged,
-          ),
-          child: AnimatedBarChart(
-            items: [
-              BarChartItem(
-                label: 'Present',
-                value: data.attendanceAnalytics.present,
-                color: const Color(0xFF16A34A),
-              ),
-              BarChartItem(
-                label: 'Late',
-                value: data.attendanceAnalytics.late,
-                color: const Color(0xFFD97706),
-              ),
-              BarChartItem(
-                label: 'Absent',
-                value: data.attendanceAnalytics.absent,
-                color: const Color(0xFFDC2626),
-              ),
-              BarChartItem(
-                label: 'On Leave',
-                value: data.attendanceAnalytics.onLeave,
-                color: const Color(0xFF2563EB),
-              ),
-            ],
           ),
         ),
         const SizedBox(height: 12),

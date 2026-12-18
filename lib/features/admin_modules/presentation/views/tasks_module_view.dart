@@ -9,6 +9,7 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import 'task_issues_sheet.dart';
 
 class TasksModuleView extends ConsumerStatefulWidget {
   const TasksModuleView({super.key});
@@ -398,6 +399,11 @@ class _TasksModuleViewState extends ConsumerState<TasksModuleView> {
 
   void _openTaskDetails(Map<String, dynamic> task) {
     final id = (task['id'] as num?)?.toInt();
+    final projectId =
+        (task['projectId'] as num?)?.toInt() ??
+        (task['project'] is Map
+            ? ((task['project'] as Map)['id'] as num?)?.toInt()
+            : null);
     final title = (task['title'] ?? 'Untitled Task').toString();
     final desc = (task['description'] ?? '').toString();
     final status = (task['status'] ?? 'TODO').toString().toUpperCase();
@@ -416,92 +422,108 @@ class _TasksModuleViewState extends ConsumerState<TasksModuleView> {
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.inter(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: status == 'COMPLETED' ? 0.78 : 0.5,
+        minChildSize: 0.4,
+        maxChildSize: 0.94,
+        expand: false,
+        builder: (_, scrollCtrl) => SingleChildScrollView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTypography.inter(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
+                  _StatusBadge(status: status),
+                ],
+              ),
+              if (project.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Project: $project',
+                  style: AppTypography.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
                 ),
-                _StatusBadge(status: status),
               ],
-            ),
-            if (project.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Project: $project',
-                style: AppTypography.inter(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+              if (desc.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  desc,
+                  style: AppTypography.inter(
+                    fontSize: 13.5,
+                    color: const Color(0xFF475569),
+                  ),
                 ),
-              ),
-            ],
-            if (desc.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                desc,
-                style: AppTypography.inter(
-                  fontSize: 13.5,
-                  color: const Color(0xFF475569),
-                ),
-              ),
-            ],
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                _InfoChip(icon: Remix.user_3_line, label: assignee),
-                _InfoChip(icon: Remix.flag_line, label: priority),
-                _InfoChip(icon: Remix.calendar_line, label: dueFormatted),
               ],
-            ),
-            if (id != null) ...[
-              const SizedBox(height: 18),
-              Text(
-                'Update Status',
-                style: AppTypography.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               Wrap(
-                spacing: 8,
+                spacing: 12,
                 runSpacing: 8,
-                children: ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'COMPLETED']
-                    .map(
-                      (st) => ChoiceChip(
-                        label: Text(st.replaceAll('_', ' ')),
-                        selected: status == st,
-                        onSelected: (selected) {
-                          if (!selected || status == st) return;
-                          Navigator.pop(ctx);
-                          _updateTaskStatus(id, st);
-                        },
-                      ),
-                    )
-                    .toList(),
+                children: [
+                  _InfoChip(icon: Remix.user_3_line, label: assignee),
+                  _InfoChip(icon: Remix.flag_line, label: priority),
+                  _InfoChip(icon: Remix.calendar_line, label: dueFormatted),
+                ],
               ),
+              if (id != null) ...[
+                const SizedBox(height: 18),
+                Text(
+                  'Update Status',
+                  style: AppTypography.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'COMPLETED']
+                      .map(
+                        (st) => ChoiceChip(
+                          label: Text(st.replaceAll('_', ' ')),
+                          selected: status == st,
+                          onSelected: (selected) {
+                            if (!selected || status == st) return;
+                            Navigator.pop(ctx);
+                            _updateTaskStatus(id, st);
+                          },
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              if (status == 'COMPLETED' && id != null && projectId != null) ...[
+                const SizedBox(height: 18),
+                TaskIssuesSection(
+                  taskId: id,
+                  projectId: projectId,
+                  onChanged: _load,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -713,6 +735,28 @@ class _TasksModuleViewState extends ConsumerState<TasksModuleView> {
                                         ),
                                       ),
                                       _PriorityPill(priority: priority),
+                                      if ((task['_count']?['reportedIssues'] ?? 0) > 0) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFEE2E2),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            '${task['_count']['reportedIssues']} issue${task['_count']['reportedIssues'] == 1 ? '' : 's'}',
+                                            style: AppTypography.inter(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFFB91C1C),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                       const SizedBox(width: 8),
                                       Icon(
                                         Remix.calendar_line,

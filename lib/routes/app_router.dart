@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/widgets/app_widgets.dart';
 import '../core/employee_push_notifications.dart';
 import '../features/admin_modules/presentation/views/admin_module_screens.dart';
+import '../features/admin_modules/presentation/views/company_reports_view.dart';
 import '../features/admin_modules/presentation/views/tasks_module_view.dart';
 import '../features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../features/auth/presentation/views/login_view.dart';
@@ -136,7 +137,7 @@ class _FeatureView extends ConsumerWidget {
         'projects' => const ProjectsModuleView(),
         'tasks' => const TasksModuleView(),
         'crm-leads' => const CrmLeadsModuleView(),
-        'reports' => const ReportsModuleView(),
+        'reports' => const CompanyReportsView(),
         'users-roles' => const UsersRolesModuleView(),
         'teams' => const TeamsModuleView(),
         'attendance-leaves' => const AttendanceLeavesModuleView(),
